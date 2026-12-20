@@ -37,6 +37,8 @@ files, and as WebAssembly in any browser. No emulator runs at run time.
 **Try it in your browser: [notanemulator.com](https://notanemulator.com/).** VC starts at once,
 and runs MS-DOS's shell and utilities, VZ Editor, GW-BASIC, twelve classic BASIC games, bootLogo turtle graphics, Rogue and Hack
 from its `H:` drive, the way DOS did. It is the same translated code, compiled to WebAssembly.
+The Full screen button, at the bottom right, hides the browser and the page around VC. In Chrome and
+Edge a short Esc still reaches VC, and holding Esc leaves full screen. Other browsers leave on Esc.
 
 ## How this differs from emulation and rewrites
 
