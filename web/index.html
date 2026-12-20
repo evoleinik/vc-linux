@@ -82,6 +82,21 @@
     }
     #source-button:focus-visible { outline: 2px solid #ffff55; outline-offset: 2px; }
     #source-button:disabled { opacity: 0.5; cursor: default; }
+    #fullscreen-button {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      z-index: 1;
+      border: 1px solid #55ffff;
+      padding: 2px 8px;
+      background: #0000aa;
+      color: #55ffff;
+      font: 16px/1 "IBM VGA", monospace;
+      cursor: pointer;
+    }
+    #fullscreen-button:focus-visible { outline: 2px solid #ffff55; outline-offset: 2px; }
+    /* Full screen shows only VC: the browser's own banner says how to leave. */
+    html:fullscreen footer, html:fullscreen #source-button, html:fullscreen #fullscreen-button { display: none; }
     #terminal .xterm-viewport { overflow-y: hidden; }
     /* Keep xterm laid out and focusable: its textarea and key translator
        still receive input while the pixels cover its invisible screen. */
@@ -163,6 +178,8 @@
       #keypad:not([hidden]) { display: grid; }
       #keypad[data-keyboard-open="true"] { display: none; }
       #source-button { position: static; box-sizing: border-box; min-height: 44px; margin-top: 6px; }
+      /* The phone keypad owns the bottom edge. */
+      #fullscreen-button { display: none; }
       /* Prevent iOS's text-field focus zoom without resizing the screen. */
       #terminal .xterm-helper-textarea { font-size: 16px !important; }
     }
@@ -224,6 +241,7 @@
     </footer>
   </main>
   <button id="source-button" type="button" aria-controls="source-panel" aria-expanded="false" title="Show original source (Ctrl-Shift-F12)" disabled>Source</button>
+  <button id="fullscreen-button" type="button" hidden>Full screen</button>
   <script data-goatcounter="https://notanemulator.goatcounter.com/count" async src="./vendor/goatcounter-count.js?v=__V__"></script>
   <script type="module" src="./vc-web.js?v=__V__"></script>
 </body>

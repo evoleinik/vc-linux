@@ -73,7 +73,7 @@ function eventTarget() {
 }
 
 function harness(layoutFunction, screenMetric = size => ({ width: 40 * size, height: 25 * size }),
-  { portraitTouch = false, safeArea = {}, visualViewport = portraitTouch } = {}) {
+  { portraitTouch = false, safeArea = {}, visualViewport = portraitTouch, fullscreen = null } = {}) {
   const style = () => ({
     removeProperty(name) { delete this[name]; },
     setProperty(name, value) { this[name] = value; },
@@ -104,7 +104,8 @@ function harness(layoutFunction, screenMetric = size => ({ width: 40 * size, hei
     documentElement: { dataset: {}, style: style() },
     getElementById: id => nodes.get(id), querySelector: selector => selector === 'main' ? main
       : selector === 'footer' ? footer : viewportMeta,
-    fonts: { load: () => new Promise(() => {}) } };
+    fonts: { load: () => new Promise(() => {}) }, ...(fullscreen?.document || {}) };
+  if (fullscreen?.root) Object.assign(document.documentElement, fullscreen.root);
   Object.defineProperty(document.documentElement, 'clientWidth', {
     configurable: true, get: () => main.clientWidth,
   });
@@ -136,7 +137,7 @@ function harness(layoutFunction, screenMetric = size => ({ width: 40 * size, hei
   const frames = new Map();
   let nextFrame = 0;
   const context = {
-    window, document, navigator: { language: 'en' }, TextEncoder, console,
+    window, document, navigator: { language: 'en', ...(fullscreen?.navigator || {}) }, TextEncoder, console,
     PORTRAIT_QUERY: '(pointer: coarse) and (orientation: portrait)',
     requestAnimationFrame(callback) { frames.set(++nextFrame, callback); return nextFrame; },
     cancelAnimationFrame(id) { frames.delete(id); },
@@ -492,4 +493,59 @@ test('portrait without the visual viewport API keeps a usable pinned layout', ()
   h.geometry.fit();
   assert.equal(h.nodes.get('keypad').style.top, '538px');
   assert.equal(h.nodes.get('terminal').style.width, '390px');
+});
+
+function fullscreenDoubles(enabled = true) {
+  const calls = [];
+  const doubles = {
+    document: { fullscreenEnabled: enabled, fullscreenElement: null,
+      exitFullscreen() { calls.push('exit'); doubles.document.fullscreenElement = null; return Promise.resolve(); } },
+    root: { requestFullscreen(options) { calls.push(['request', options]);
+      doubles.document.fullscreenElement = {}; return Promise.resolve(); } },
+    navigator: { keyboard: { lock(keys) { calls.push(['lock', keys]); return Promise.resolve(); },
+      unlock() { calls.push('unlock'); } } },
+  };
+  return { doubles, calls };
+}
+
+test('Full screen is offered only where the browser supports element full screen', () => {
+  assert.equal(harness(undefined, undefined, { fullscreen: fullscreenDoubles(false).doubles })
+    .nodes.get('fullscreen-button').hidden, true);
+  assert.equal(harness(undefined, undefined, { fullscreen: fullscreenDoubles(true).doubles })
+    .nodes.get('fullscreen-button').hidden, false);
+});
+
+test('Full screen locks Esc for VC, keeps mouse focus, and unlocks on leaving', async () => {
+  const { doubles, calls } = fullscreenDoubles();
+  const h = harness(undefined, undefined, { fullscreen: doubles });
+  const button = h.nodes.get('fullscreen-button');
+  h.document.activeElement = h.textarea;
+  assert.equal(button.dispatch('pointerdown', { pointerType: 'mouse' }).prevented, true);
+  h.document.activeElement = null;
+  await button.dispatch('click');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)),
+    [['request', { navigationUI: 'hide' }], ['lock', ['Escape']]]);
+  assert.equal(JSON.stringify(h.focusCalls), '[{"preventScroll":true}]');
+  doubles.document.fullscreenElement = null;
+  h.document.dispatch('fullscreenchange');
+  assert.equal(calls.at(-1), 'unlock');
+});
+
+test('full screen hides the footer and both buttons, and phones never show the button', () => {
+  assert.match(page, /html:fullscreen footer, html:fullscreen #source-button, html:fullscreen #fullscreen-button \{ display: none; \}/);
+  const phone = page.match(/@media \(pointer: coarse\) and \(orientation: portrait\) \{[\s\S]*?\n    \}/)?.[0] || '';
+  assert.match(phone, /#fullscreen-button \{ display: none; \}/);
+});
+
+test('full screen without the footer keeps whole-step sizes: 1080p gives 1280x800', () => {
+  const metric = size => ({ width: 40 * size, height: 25 * size });
+  const measurements = {};
+  let result = { measure: 16 };
+  while (result.measure !== undefined) {
+    measurements[result.measure] = metric(result.measure);
+    result = screenLayout({ width: 1920, height: 1080, footer: { width: 0, height: 0 }, measurements });
+  }
+  assert.equal(result.fontSize, 32);
+  assert.deepEqual([result.screen.width, result.screen.height], [1280, 800]);
 });

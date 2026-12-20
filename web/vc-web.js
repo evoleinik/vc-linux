@@ -28,6 +28,10 @@ document.getElementById("programs-link").textContent = strings.programs;
 document.getElementById("programs-link").setAttribute("href", strings.programsPath);
 document.getElementById("font-credit-label").textContent = strings.fontCredit;
 document.getElementById("keyboard-button").setAttribute("aria-label", strings.keyboard);
+const fullscreenButton = document.getElementById("fullscreen-button");
+fullscreenButton.textContent = fullscreenButton.title = strings.fullscreen;
+// iPhone Safari has no element full screen, so the button stays hidden there.
+fullscreenButton.hidden = !document.fullscreenEnabled;
 const encoder = new TextEncoder();
 const input = [];
 let keyState = initialInput();
@@ -122,6 +126,33 @@ const firstSourceClick = () => {
 };
 sourceButton.addEventListener("pointerdown", firstSourcePointerDown);
 sourceButton.addEventListener("click", firstSourceClick);
+
+// Full screen keeps VC's whole-step font sizes: it only removes the browser
+// and the footer. A mouse press keeps VC's keyboard focus, like Source.
+let fullscreenTextarea = null;
+fullscreenButton.addEventListener("pointerdown", event => {
+  const textarea = terminal?.textarea;
+  fullscreenTextarea = event.pointerType === "mouse" && textarea
+    && document.activeElement === textarea ? textarea : null;
+  event.preventDefault();
+});
+fullscreenButton.addEventListener("click", async () => {
+  const textarea = fullscreenTextarea;
+  fullscreenTextarea = null;
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    // Chromium then passes a short Esc to VC; holding Esc leaves full screen.
+    // Elsewhere Esc leaves full screen, so VC sees Esc only outside it.
+    await navigator.keyboard?.lock?.(["Escape"]);
+  } catch (error) {
+    console.warn("Full screen is unavailable", error);
+  }
+  textarea?.focus({ preventScroll: true });
+});
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement) navigator.keyboard?.unlock?.();
+  scheduleFit();
+});
 
 // Ctrl-Alt-S is VC's Alt-S speed search. Ctrl-Shift-F12 (8A00h) is unbound
 // and avoids VC's Alt-release menu latch. Neither toggle sends guest bytes.
@@ -372,6 +403,8 @@ function onExit() {
   terminal.options.disableStdin = true;
   exitMessage.textContent = strings.quit;
   exitMessage.hidden = false;
+  // The quit message lives in the footer, which full screen hides.
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   document.documentElement.dataset.vcState = "quit";
   fit();
 }

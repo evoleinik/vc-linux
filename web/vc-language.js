@@ -11,6 +11,7 @@ const texts = {
     fontCredit: "IBM VGA font: ",
     quit: "VC has quit. Press any key to start it again.",
     keyboard: "Keyboard",
+    fullscreen: "Full screen",
   }),
   ru: Object.freeze({
     language: "ru",
@@ -22,6 +23,7 @@ const texts = {
     fontCredit: "Шрифт IBM VGA: ",
     quit: "VC завершил работу. Нажмите любую клавишу, чтобы запустить его снова.",
     keyboard: "Клавиатура",
+    fullscreen: "Во весь экран",
   }),
   uk: Object.freeze({
     language: "uk",
@@ -33,6 +35,7 @@ const texts = {
     fontCredit: "Шрифт IBM VGA: ",
     quit: "VC завершив роботу. Натисніть будь-яку клавішу, щоб запустити його знову.",
     keyboard: "Клавіатура",
+    fullscreen: "На весь екран",
   }),
 };
 
